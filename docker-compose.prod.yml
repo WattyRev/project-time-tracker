@@ -1,0 +1,34 @@
+services:
+  tracker:
+    image: ghcr.io/wattyrev/project-time-tracker:${IMAGE_TAG:-latest}
+    container_name: project-time-tracker
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      PORT: 3000
+      DATABASE_PATH: /data/tracker.db
+      API_KEY: "${API_KEY:-}"
+      REQUIRE_API_KEY_FOR_UI: "${REQUIRE_API_KEY_FOR_UI:-false}"
+    volumes:
+      - ./data:/data
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+
+  # Optional on-demand one-click updater (disabled by default; enable with `--profile updater`).
+  # Does NOT poll automatically — only pulls & recreates `tracker` when triggered via HTTP POST /v1/update.
+  updater:
+    image: containrrr/watchtower:latest
+    container_name: project-time-tracker-updater
+    profiles: ["updater"]
+    restart: unless-stopped
+    ports:
+      - "${WATCHTOWER_PORT:-8080}:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      WATCHTOWER_HTTP_API_UPDATE: "true"
+      WATCHTOWER_HTTP_API_PERIODIC_POLLS: "false"
+      WATCHTOWER_HTTP_API_TOKEN: "${WATCHTOWER_API_TOKEN:?Set WATCHTOWER_API_TOKEN in .env}"
+      WATCHTOWER_LABEL_ENABLE: "true"
+      WATCHTOWER_CLEANUP: "true"
