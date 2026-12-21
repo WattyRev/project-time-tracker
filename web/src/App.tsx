@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { HealthResponse, ProjectDetail, ProjectSummary } from '@ptt/shared';
+import type {
+  HealthResponse,
+  ProjectDetail,
+  ProjectSummary,
+  UpdateStatusResponse,
+} from '@ptt/shared';
 import { api } from './api/client';
 import { ActiveTimersBanner } from './components/ActiveTimersBanner';
 import { ProjectDetailView } from './components/ProjectDetailView';
@@ -16,6 +21,8 @@ export function App() {
   const [busyProjectId, setBusyProjectId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatusResponse | null>(null);
+  const [updating, setUpdating] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const loadProjects = useCallback(async () => {
@@ -50,6 +57,12 @@ export function App() {
   useEffect(() => {
     void loadProjects();
     void api.getHealth().then(setHealth).catch(() => undefined);
+    void api.getUpdateStatus().then(setUpdateStatus).catch(() => undefined);
+
+    const updateInterval = window.setInterval(() => {
+      void api.getUpdateStatus().then(setUpdateStatus).catch(() => undefined);
+    }, 15 * 60 * 1000);
+    return () => window.clearInterval(updateInterval);
   }, [loadProjects]);
 
   useEffect(() => {
@@ -103,6 +116,42 @@ export function App() {
     } finally {
       setBusyProjectId(null);
     }
+  }
+
+  async function handleTriggerUpdate() {
+    if (updating) return;
+    setError(null);
+    setUpdating(true);
+    const previousSha = health?.gitSha ?? updateStatus?.currentSha ?? null;
+
+    try {
+      await api.triggerUpdate();
+    } catch (err) {
+      setUpdating(false);
+      setError(err instanceof Error ? err.message : 'Failed to trigger update.');
+      return;
+    }
+
+    let sawDisconnect = false;
+    const deadline = Date.now() + 90_000;
+
+    while (Date.now() < deadline) {
+      await new Promise((resolve) => window.setTimeout(resolve, 2000));
+      try {
+        const nextHealth = await api.getHealth();
+        if ((previousSha && nextHealth.gitSha !== previousSha) || sawDisconnect) {
+          window.location.reload();
+          return;
+        }
+      } catch {
+        sawDisconnect = true;
+      }
+    }
+
+    setUpdating(false);
+    setError(
+      'Update was triggered, but the server did not report a new version within 90 seconds. Try refreshing.'
+    );
   }
 
   return (
@@ -186,11 +235,43 @@ export function App() {
       <footer className="mx-auto mt-8 max-w-4xl border-t border-slate-900 px-4 py-4 text-xs text-slate-500">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span>Self-hosted SQLite time tracker</span>
-          {health && (
-            <span className="font-mono">
-              {health.version} ({health.gitSha})
-            </span>
-          )}
+          <div className="flex flex-wrap items-center gap-3">
+            {updating ? (
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-950/50 px-2.5 py-1 text-xs font-medium text-amber-200">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-400" />
+                Updating...
+              </span>
+            ) : updateStatus?.updateAvailable ? (
+              updateStatus.canTriggerUpdate ? (
+                <button
+                  type="button"
+                  onClick={() => void handleTriggerUpdate()}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/40 bg-emerald-950/60 px-2.5 py-1 text-xs font-medium text-emerald-200 transition hover:border-emerald-400 hover:bg-emerald-900/70 hover:text-white"
+                  title={
+                    updateStatus.latestSha
+                      ? `Pull and restart with image ${updateStatus.latestSha}`
+                      : 'Pull and restart with the latest image'
+                  }
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  Update available{updateStatus.latestSha ? ` (${updateStatus.latestSha})` : ''}
+                </button>
+              ) : (
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-md border border-sky-500/30 bg-sky-950/40 px-2.5 py-1 text-xs font-medium text-sky-300"
+                  title="Newer image available on GHCR. Enable the Watchtower updater profile to update from the UI."
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+                  Update available{updateStatus.latestSha ? ` (${updateStatus.latestSha})` : ''}
+                </span>
+              )
+            ) : null}
+            {health && (
+              <span className="font-mono">
+                {health.version} ({health.gitSha})
+              </span>
+            )}
+          </div>
         </div>
       </footer>
     </div>

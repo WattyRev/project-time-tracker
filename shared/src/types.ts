@@ -56,6 +56,22 @@ export interface HealthResponse {
   timestamp: string;
 }
 
+export interface UpdateStatusResponse {
+  currentVersion: string;
+  currentSha: string;
+  latestSha: string | null;
+  latestVersion: string | null;
+  updateAvailable: boolean;
+  canTriggerUpdate: boolean;
+  checkedAt: string | null;
+  error: string | null;
+}
+
+export interface TriggerUpdateResponse {
+  ok: true;
+  message: string;
+}
+
 export interface CreateProjectRequest {
   name: string;
   notes?: string | null;

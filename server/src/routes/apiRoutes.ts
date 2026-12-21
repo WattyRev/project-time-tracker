@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { HealthResponse } from '@ptt/shared';
+import type { HealthResponse, TriggerUpdateResponse } from '@ptt/shared';
 import type { TrackerService } from '../services/trackerService.js';
+import type { UpdateService } from '../services/updateService.js';
 import { createApiKeyHook } from '../auth.js';
 import { validationError } from '../errors.js';
 
@@ -45,6 +46,7 @@ function parseIdParam(raw: unknown): number {
 
 export interface ApiRoutesOptions {
   service: TrackerService;
+  updateService: UpdateService;
   apiKey: string | null;
   requireApiKeyForUi: boolean;
   appVersion: string;
@@ -55,7 +57,7 @@ export async function registerApiRoutes(
   app: FastifyInstance,
   options: ApiRoutesOptions
 ): Promise<void> {
-  const { service, apiKey, requireApiKeyForUi, appVersion, gitSha } = options;
+  const { service, updateService, apiKey, requireApiKeyForUi, appVersion, gitSha } = options;
 
   app.get('/api/health', async () => {
     const response: HealthResponse = {
@@ -135,6 +137,21 @@ export async function registerApiRoutes(
       const id = parseIdParam((request.params as { id?: string }).id);
       const project = service.deleteTimeEntry(id);
       return { project };
+    });
+
+    instance.get('/api/update/status', async (request) => {
+      const query = request.query as { refresh?: string };
+      const forceRefresh = query.refresh === 'true' || query.refresh === '1';
+      return updateService.getStatus(forceRefresh);
+    });
+
+    instance.post('/api/update/trigger', async (_request, reply) => {
+      updateService.triggerUpdate();
+      const response: TriggerUpdateResponse = {
+        ok: true,
+        message: 'Update triggered. The server will restart shortly.',
+      };
+      return reply.status(202).send(response);
     });
   });
 }

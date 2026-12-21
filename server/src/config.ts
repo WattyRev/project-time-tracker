@@ -13,6 +13,10 @@ export interface AppConfig {
   appVersion: string;
   gitSha: string;
   staticDir: string;
+  imageRepo: string;
+  imageTag: string;
+  watchtowerUrl: string | null;
+  watchtowerApiToken: string | null;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -23,6 +27,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   }
 
   const apiKey = env.API_KEY?.trim() ? env.API_KEY.trim() : null;
+  const watchtowerUrl = env.WATCHTOWER_URL?.trim() ? env.WATCHTOWER_URL.trim() : null;
+  const watchtowerApiToken = env.WATCHTOWER_API_TOKEN?.trim()
+    ? env.WATCHTOWER_API_TOKEN.trim()
+    : null;
+  const rawImageRepo = env.IMAGE_REPO?.trim() || 'wattyrev/project-time-tracker';
+  const imageRepo = rawImageRepo.replace(/^ghcr\.io\//i, '');
+  const imageTag = env.IMAGE_TAG?.trim() || 'latest';
 
   // Default staticDir resolves to <repo>/web/dist from server/src or server/dist
   const defaultStaticDir = path.resolve(__dirname, '../../web/dist');
@@ -36,5 +47,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     appVersion: env.APP_VERSION ?? 'dev',
     gitSha: env.GIT_SHA ?? 'local',
     staticDir: env.STATIC_DIR ?? defaultStaticDir,
+    imageRepo,
+    imageTag,
+    watchtowerUrl,
+    watchtowerApiToken,
   };
 }

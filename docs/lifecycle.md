@@ -115,7 +115,11 @@ Your SQLite database lives on the host at `~/project-time-tracker/data/tracker.d
 
 Updates are **never automatic** — you trigger them whenever you are ready.
 
-### Option A: One-Click Button in Home Assistant (Recommended)
+The Web UI footer automatically checks GHCR (cached every 15 minutes) and displays an **Update available** badge next to the version/SHA whenever a newer image is published.
+
+### Option A: One-Click Button in the Web UI or Home Assistant (Recommended)
+
+When you run Compose with `--profile updater` and set `WATCHTOWER_API_TOKEN` in `.env`, the **Update available** badge in the Web UI footer becomes a clickable button. Clicking it triggers Watchtower over the internal Docker network, pulls the newest image, restarts the container, and automatically reloads the page once the new version is up.
 
 Because you already run Home Assistant, the `--profile updater` sidecar (`containrrr/watchtower`) runs strictly in **HTTP-API-only mode**:
 - Periodic polling is disabled (`WATCHTOWER_HTTP_API_PERIODIC_POLLS=false`).

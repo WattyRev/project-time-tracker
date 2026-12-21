@@ -3,6 +3,7 @@ export type ErrorCode =
   | 'NOT_FOUND'
   | 'CONFLICT'
   | 'UNAUTHORIZED'
+  | 'UPDATE_NOT_CONFIGURED'
   | 'INTERNAL_ERROR';
 
 export class AppError extends Error {

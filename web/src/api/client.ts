@@ -6,7 +6,9 @@ import type {
   ProjectDetail,
   ProjectSummary,
   TimeEntry,
+  TriggerUpdateResponse,
   UpdateProjectRequest,
+  UpdateStatusResponse,
   UpdateTimeEntryRequest,
 } from '@ptt/shared';
 
@@ -40,6 +42,16 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 export const api = {
   getHealth(): Promise<HealthResponse> {
     return request<HealthResponse>('/api/health');
+  },
+
+  getUpdateStatus(refresh = false): Promise<UpdateStatusResponse> {
+    return request<UpdateStatusResponse>(
+      refresh ? '/api/update/status?refresh=true' : '/api/update/status'
+    );
+  },
+
+  triggerUpdate(): Promise<TriggerUpdateResponse> {
+    return request<TriggerUpdateResponse>('/api/update/trigger', { method: 'POST' });
   },
 
   async listProjects(status: 'active' | 'completed' | 'all' = 'all'): Promise<ProjectSummary[]> {

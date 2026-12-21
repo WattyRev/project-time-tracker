@@ -10,6 +10,7 @@ import type { AppConfig } from './config.js';
 import { openDatabase } from './db/database.js';
 import { AppError } from './errors.js';
 import { TrackerService } from './services/trackerService.js';
+import { UpdateService } from './services/updateService.js';
 import { registerApiRoutes } from './routes/apiRoutes.js';
 import { registerHaRoutes } from './routes/haRoutes.js';
 
@@ -18,6 +19,7 @@ export interface BuildAppOptions {
   db?: Database.Database;
   now?: () => Date;
   logger?: boolean;
+  updateService?: UpdateService;
 }
 
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
@@ -27,6 +29,18 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const ownsDb = !options.db;
   const db = options.db ?? openDatabase(config.databasePath);
   const service = new TrackerService(db, now);
+  const updateService =
+    options.updateService ??
+    new UpdateService({
+      currentVersion: config.appVersion,
+      currentSha: config.gitSha,
+      imageRepo: config.imageRepo,
+      imageTag: config.imageTag,
+      watchtowerUrl: config.watchtowerUrl,
+      watchtowerApiToken: config.watchtowerApiToken,
+      now,
+      onBackgroundError: (err) => app.log.error({ err }, 'Watchtower update request failed'),
+    });
 
   await app.register(cors, { origin: true });
 
@@ -87,6 +101,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   await registerApiRoutes(app, {
     service,
+    updateService,
     apiKey: config.apiKey,
     requireApiKeyForUi: config.requireApiKeyForUi,
     appVersion: config.appVersion,

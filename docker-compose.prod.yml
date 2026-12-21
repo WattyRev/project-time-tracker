@@ -10,6 +10,9 @@ services:
       DATABASE_PATH: /data/tracker.db
       API_KEY: "${API_KEY:-}"
       REQUIRE_API_KEY_FOR_UI: "${REQUIRE_API_KEY_FOR_UI:-false}"
+      IMAGE_TAG: "${IMAGE_TAG:-latest}"
+      WATCHTOWER_URL: "${WATCHTOWER_URL:-http://updater:8080/v1/update}"
+      WATCHTOWER_API_TOKEN: "${WATCHTOWER_API_TOKEN:-}"
     volumes:
       - ./data:/data
     labels:
