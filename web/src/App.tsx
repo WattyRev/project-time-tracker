@@ -161,7 +161,7 @@ export function App() {
           <button
             type="button"
             onClick={() => setSelectedId(null)}
-            className="text-left"
+            className="text-left transition hover:opacity-80"
           >
             <h1 className="text-lg font-bold tracking-tight text-white">Project Time Tracker</h1>
             <p className="text-xs text-slate-400">Workshop builds &amp; voice-logged time</p>
