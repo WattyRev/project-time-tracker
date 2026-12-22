@@ -121,7 +121,7 @@ The Web UI footer automatically checks GHCR (cached every 15 minutes) and displa
 
 When you run Compose with `--profile updater` and set `WATCHTOWER_API_TOKEN` in `.env`, the **Update available** badge in the Web UI footer becomes a clickable button. Clicking it triggers Watchtower over the internal Docker network, pulls the newest image, restarts the container, and automatically reloads the page once the new version is up.
 
-Because you already run Home Assistant, the `--profile updater` sidecar (`containrrr/watchtower`) runs strictly in **HTTP-API-only mode**:
+Because you already run Home Assistant, the `--profile updater` sidecar (`nickfedor/watchtower`, the maintained fork of the archived `containrrr/watchtower`) runs strictly in **HTTP-API-only mode**:
 - Periodic polling is disabled (`WATCHTOWER_HTTP_API_PERIODIC_POLLS=false`).
 - It is scoped exclusively to `project-time-tracker` via Docker label (`WATCHTOWER_LABEL_ENABLE=true`).
 - It only pulls `:latest` and recreates the container when you press your dashboard button.

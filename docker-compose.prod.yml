@@ -21,7 +21,7 @@ services:
   # Optional on-demand one-click updater (disabled by default; enable with `--profile updater`).
   # Does NOT poll automatically — only pulls & recreates `tracker` when triggered via HTTP POST /v1/update.
   updater:
-    image: containrrr/watchtower:latest
+    image: nickfedor/watchtower:latest
     container_name: project-time-tracker-updater
     profiles: ["updater"]
     restart: unless-stopped
@@ -30,7 +30,7 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
-      WATCHTOWER_HTTP_API_UPDATE: "true"
+      WATCHTOWER_HTTP_API_ENDPOINTS: "update"
       WATCHTOWER_HTTP_API_PERIODIC_POLLS: "false"
       WATCHTOWER_HTTP_API_TOKEN: "${WATCHTOWER_API_TOKEN:?Set WATCHTOWER_API_TOKEN in .env}"
       WATCHTOWER_LABEL_ENABLE: "true"

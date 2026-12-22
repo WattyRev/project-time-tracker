@@ -23,6 +23,8 @@ export function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [updateStatus, setUpdateStatus] = useState<UpdateStatusResponse | null>(null);
   const [updating, setUpdating] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [showUpToDate, setShowUpToDate] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const loadProjects = useCallback(async () => {
@@ -115,6 +117,33 @@ export function App() {
       setError(err instanceof Error ? err.message : 'Action failed.');
     } finally {
       setBusyProjectId(null);
+    }
+  }
+
+  useEffect(() => {
+    if (!showUpToDate) return;
+    const timer = window.setTimeout(() => setShowUpToDate(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [showUpToDate]);
+
+  async function handleCheckForUpdates() {
+    if (checkingUpdate || updating) return;
+    setError(null);
+    setShowUpToDate(false);
+    setCheckingUpdate(true);
+
+    try {
+      const status = await api.getUpdateStatus(true);
+      setUpdateStatus(status);
+      if (status.error) {
+        setError(`Update check failed: ${status.error}`);
+      } else if (!status.updateAvailable) {
+        setShowUpToDate(true);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to check for updates.');
+    } finally {
+      setCheckingUpdate(false);
     }
   }
 
@@ -266,6 +295,16 @@ export function App() {
                 </span>
               )
             ) : null}
+            {!updating && !updateStatus?.updateAvailable && (
+              <button
+                type="button"
+                onClick={() => void handleCheckForUpdates()}
+                disabled={checkingUpdate}
+                className="rounded-md border border-slate-800 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {checkingUpdate ? 'Checking...' : showUpToDate ? 'Up to date' : 'Check for updates'}
+              </button>
+            )}
             {health && (
               <span className="font-mono">
                 {health.version} ({health.gitSha})
