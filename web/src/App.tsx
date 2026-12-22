@@ -195,14 +195,6 @@ export function App() {
             <h1 className="text-lg font-bold tracking-tight text-white">Project Time Tracker</h1>
             <p className="text-xs text-slate-400">Workshop builds &amp; voice-logged time</p>
           </button>
-
-          <button
-            type="button"
-            onClick={() => void refreshAll()}
-            className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:text-white"
-          >
-            Refresh
-          </button>
         </div>
       </header>
 
